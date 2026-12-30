@@ -101,8 +101,8 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
     }
   }
 
-  async function addComment(id: string, text: string, author: string) {
-    if (!text.trim()) return;
+  async function addComment(id: string, text: string, author: string): Promise<boolean> {
+    if (!text.trim()) return false;
 
     try {
       const response = await fetch('/api/comment', {
@@ -113,7 +113,7 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
 
       if (!response.ok) {
         toast.error('Erro ao adicionar comentário');
-        return;
+        return false;
       }
 
       const { comment } = await response.json();
@@ -133,8 +133,10 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
       );
 
       toast.success('Comentário adicionado!');
+      return true;
     } catch {
       toast.error('Erro ao adicionar comentário');
+      return false;
     }
   }
 
