@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquare, Calendar, User } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { VoteButton } from './VoteButton';
 
@@ -49,54 +49,58 @@ export function SuggestionCard({
   onVote,
   onOpenComments,
 }: SuggestionCardProps) {
+  const author = suggestion.name?.trim() || 'Anônimo';
+  const commentCount = suggestion.comments.length;
+  const commentLabel =
+    commentCount === 1 ? '1 comentário' : `${commentCount} comentários`;
+
   return (
-    <div className="bg-card border border-border rounded-lg p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <Badge
-              variant={suggestion.type === 'suggestion' ? 'default' : 'secondary'}
-              className="text-xs"
-            >
-              {suggestion.type === 'suggestion' ? 'Sugestão' : 'Feedback'}
-            </Badge>
-
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Calendar className="w-3 h-3" />
-              <span>{getRelativeTime(suggestion.date)}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 mb-2">
-            <User className="w-3.5 h-3.5 text-muted-foreground" />
-            <span className="text-sm font-medium">
-              {suggestion.name || (
-                <span className="italic text-muted-foreground">Anônimo</span>
-              )}
-            </span>
-          </div>
-
-          <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap break-words">
-            {suggestion.text}
-          </p>
-        </div>
-
-        <div className="flex flex-col items-center gap-2 shrink-0">
-          <VoteButton
-            voteCount={suggestion.vote}
-            hasVoted={hasVoted}
-            onVote={() => onVote(suggestion._id)}
-          />
-
-          <button
-            onClick={() => onOpenComments(suggestion)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+    <article className="rounded-3xl border border-border/60 bg-card p-5 shadow-xs sm:p-7">
+      <header className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground"
+        >
+          {author.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold wrap-anywhere first-letter:uppercase">{author}</p>
+          {/* O texto depende do relógio e do fuso, que diferem no servidor. */}
+          <time
+            dateTime={suggestion.date}
+            suppressHydrationWarning
+            className="text-sm text-muted-foreground"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>{suggestion.comments.length}</span>
-          </button>
+            {getRelativeTime(suggestion.date)}
+          </time>
         </div>
-      </div>
-    </div>
+        <Badge
+          variant={suggestion.type === 'suggestion' ? 'outline' : 'secondary'}
+          className="self-start"
+        >
+          {suggestion.type === 'suggestion' ? 'Sugestão' : 'Feedback'}
+        </Badge>
+      </header>
+
+      <p className="mt-4 text-[17px] leading-relaxed whitespace-pre-wrap wrap-anywhere">
+        {suggestion.text}
+      </p>
+
+      <footer className="mt-5 flex items-center gap-2">
+        <VoteButton
+          voteCount={suggestion.vote}
+          hasVoted={hasVoted}
+          onVote={() => onVote(suggestion._id)}
+        />
+        <button
+          type="button"
+          onClick={() => onOpenComments(suggestion)}
+          className="flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <MessageSquare className="size-4" />
+          {commentCount === 0 ? 'Comentar' : commentLabel}
+        </button>
+      </footer>
+    </article>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { ThumbsUp } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 type VoteButtonProps = {
@@ -11,41 +11,33 @@ type VoteButtonProps = {
 };
 
 export function VoteButton({ voteCount, hasVoted, onVote }: VoteButtonProps) {
+  const votes = voteCount === 1 ? '1 voto' : `${voteCount} votos`;
+
   return (
     <motion.button
+      type="button"
       onClick={onVote}
-      disabled={hasVoted}
-      whileTap={!hasVoted ? { scale: 0.9 } : {}}
+      // aria-disabled mantém o foco do teclado no botão depois do voto.
+      aria-disabled={hasVoted}
+      aria-label={hasVoted ? `Você já votou, ${votes}` : `Votar, ${votes}`}
+      title={hasVoted ? 'Você já votou' : 'Votar'}
+      whileTap={hasVoted ? undefined : { scale: 0.95 }}
       className={cn(
-        'flex flex-col items-center gap-0.5 px-2.5 py-2 rounded-md transition-all duration-200',
+        'flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold tabular-nums outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
         hasVoted
-          ? 'bg-primary text-primary-foreground cursor-default'
-          : 'bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground cursor-pointer'
+          ? 'cursor-default bg-primary text-primary-foreground'
+          : 'cursor-pointer bg-muted text-foreground hover:bg-border'
       )}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={hasVoted ? 'voted' : 'not-voted'}
-          initial={{ y: -5, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 5, opacity: 0 }}
-          transition={{ duration: 0.15 }}
-        >
-          <ThumbsUp className={cn('w-4 h-4', hasVoted && 'fill-current')} />
-        </motion.div>
-      </AnimatePresence>
-
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={voteCount}
-          initial={{ scale: 1.3, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-          className="text-xs font-semibold"
-        >
-          {voteCount}
-        </motion.span>
-      </AnimatePresence>
+      <ThumbsUp className={cn('size-4', hasVoted && 'fill-current')} />
+      <motion.span
+        key={voteCount}
+        initial={{ y: -6, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+      >
+        {voteCount}
+      </motion.span>
     </motion.button>
   );
 }

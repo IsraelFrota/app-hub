@@ -1,16 +1,12 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { MessageCircle, Inbox } from 'lucide-react';
+import { MotionConfig } from 'framer-motion';
+import { ChevronLeft, Inbox, SearchX } from 'lucide-react';
 
-import {
-  Card,
-  CardTitle,
-  CardHeader,
-  CardContent,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 import { SuggestionCard } from '@/app/_components/suggestion/SuggestionCard';
 import {
@@ -41,10 +37,19 @@ type SuggestionClientProps = {
   initialSuggestions: SuggestionData[];
 };
 
+// Ignora maiúsculas e acentos: "sugestao" encontra "Sugestão".
+function normalize(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
 export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) {
   const [suggestions, setSuggestions] = useState<SuggestionData[]>(initialSuggestions);
   const [selectedSuggestion, setSelectedSuggestion] = useState<SuggestionData | null>(null);
   const [votedSuggestions, setVotedSuggestions] = useState<string[]>([]);
+  const pendingVotes = useRef(new Set<string>());
   const [hydrated, setHydrated] = useState(false);
 
   const [search, setSearch] = useState('');
@@ -70,7 +75,8 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
   }
 
   async function vote(id: string) {
-    if (hasVoted(id)) return;
+    if (hasVoted(id) || pendingVotes.current.has(id)) return;
+    pendingVotes.current.add(id);
 
     try {
       const response = await fetch('/api/suggestion', {
@@ -98,6 +104,8 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
       toast.success('Voto computado com sucesso!');
     } catch {
       toast.error('Erro ao registrar voto');
+    } finally {
+      pendingVotes.current.delete(id);
     }
   }
 
@@ -148,11 +156,11 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
     }
 
     if (search.trim()) {
-      const normalizedSearch = search.toLowerCase();
+      const normalizedSearch = normalize(search.trim());
       result = result.filter(
         (s) =>
-          s.text.toLowerCase().includes(normalizedSearch) ||
-          (s.name && s.name.toLowerCase().includes(normalizedSearch))
+          normalize(s.text).includes(normalizedSearch) ||
+          (s.name && normalize(s.name).includes(normalizedSearch))
       );
     }
 
@@ -171,70 +179,104 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
     return result;
   }, [suggestions, filterType, search, sortType]);
 
-  const stats = useMemo(() => ({
-    total: suggestions.length,
-    suggestions: suggestions.filter((s) => s.type === 'suggestion').length,
-    feedbacks: suggestions.filter((s) => s.type === 'feedback').length,
+  const counts = useMemo(() => ({
+    all: suggestions.length,
+    suggestion: suggestions.filter((s) => s.type === 'suggestion').length,
+    feedback: suggestions.filter((s) => s.type === 'feedback').length,
   }), [suggestions]);
 
+  const isFiltering = search.trim() !== '' || filterType !== 'all';
+  const resultCount = filteredAndSorted.length;
+
+  function clearFilters() {
+    setSearch('');
+    setFilterType('all');
+  }
+
   return (
-    <main className="min-h-screen flex justify-center items-start bg-muted/40 py-6 sm:py-10 px-4">
-      <Card className="w-full max-w-7xl shadow-lg">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5" />
+    <main className="min-h-screen bg-[#f5f5f7] pb-16 dark:bg-background">
+      <MotionConfig reducedMotion="user">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <header className="pt-4 pb-4 sm:pt-8">
+            <Link
+              href="/"
+              className="-ml-2 inline-flex h-11 items-center gap-1 rounded-full pr-4 pl-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronLeft className="size-5" />
+              AppHub
+            </Link>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
               Feedbacks e Sugestões
-            </CardTitle>
+            </h1>
+            <p className="mt-2 text-[17px] text-muted-foreground">
+              Vote nas ideias que fazem sentido para você e participe da conversa.
+            </p>
+          </header>
 
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-xs">
-                {stats.suggestions} sugestões
-              </Badge>
-              <Badge variant="secondary" className="text-xs">
-                {stats.feedbacks} feedbacks
-              </Badge>
-            </div>
+          <div className="sticky top-0 z-20 -mx-4 bg-[#f5f5f7]/80 px-4 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 dark:bg-background/80">
+            <SuggestionFilters
+              search={search}
+              onSearchChange={setSearch}
+              filterType={filterType}
+              onFilterTypeChange={setFilterType}
+              sortType={sortType}
+              onSortTypeChange={setSortType}
+              counts={counts}
+            />
           </div>
-        </CardHeader>
 
-        <CardContent className="space-y-4">
-          <SuggestionFilters
-            search={search}
-            onSearchChange={setSearch}
-            filterType={filterType}
-            onFilterTypeChange={setFilterType}
-            sortType={sortType}
-            onSortTypeChange={setSortType}
-            totalCount={stats.total}
-            filteredCount={filteredAndSorted.length}
-          />
+          <p
+            aria-live="polite"
+            className="py-3 text-sm text-muted-foreground tabular-nums"
+          >
+            {isFiltering
+              ? `${resultCount} de ${counts.all} resultados`
+              : resultCount === 1
+                ? '1 publicação'
+                : `${resultCount} publicações`}
+          </p>
 
-          {filteredAndSorted.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-              <Inbox className="w-12 h-12 mb-3 opacity-50" />
-              <p className="text-sm font-medium">Nenhuma sugestão encontrada</p>
-              <p className="text-xs">
-                {search || filterType !== 'all'
-                  ? 'Tente ajustar os filtros de busca'
-                  : 'Seja o primeiro a enviar uma sugestão!'}
+          {resultCount === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-border/60 bg-card px-6 py-20 text-center">
+              {isFiltering ? (
+                <SearchX className="mb-4 size-10 text-muted-foreground/60" strokeWidth={1.5} />
+              ) : (
+                <Inbox className="mb-4 size-10 text-muted-foreground/60" strokeWidth={1.5} />
+              )}
+              <p className="text-lg font-semibold">
+                {isFiltering ? 'Nenhum resultado' : 'Nenhuma sugestão ainda'}
               </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {isFiltering
+                  ? 'Tente outro termo ou remova os filtros.'
+                  : 'Envie a primeira pela página inicial do AppHub.'}
+              </p>
+              {isFiltering && (
+                <Button
+                  variant="secondary"
+                  onClick={clearFilters}
+                  className="mt-5 h-11 rounded-full px-5"
+                >
+                  Limpar filtros
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-4">
               {filteredAndSorted.map((suggestion) => (
-                <SuggestionCard
-                  key={suggestion._id}
-                  suggestion={suggestion}
-                  hasVoted={hydrated && hasVoted(suggestion._id)}
-                  onVote={vote}
-                  onOpenComments={setSelectedSuggestion}
-                />
+                <li key={suggestion._id}>
+                  <SuggestionCard
+                    suggestion={suggestion}
+                    hasVoted={hydrated && hasVoted(suggestion._id)}
+                    onVote={vote}
+                    onOpenComments={setSelectedSuggestion}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </MotionConfig>
 
       <CommentDialog
         suggestion={selectedSuggestion}

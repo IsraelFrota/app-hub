@@ -149,13 +149,10 @@ export default function Home() {
         <LoginFormContainer />
       </AppDialog>
 
-      <AppDialog
-        title="Sugestões e Feedbacks de Melhorias"
+      <SuggestionFormContainer
         open={isSuggestionDialogOpen}
         onOpenChange={setIsSuggestionDialogOpen}
-      >
-        <SuggestionFormContainer />
-      </AppDialog>
+      />
     </>
   );
 }
