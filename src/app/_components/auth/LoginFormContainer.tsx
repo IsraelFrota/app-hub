@@ -13,12 +13,16 @@ import {
 	type LoginForm,
 } from '@/lib/schemas/login.schema';
 
-export function LoginFormContainer() {
+type LoginFormContainerProps = {
+	onSuccess: () => void;
+};
+
+export function LoginFormContainer({ onSuccess }: LoginFormContainerProps) {
 	const [loading, setLoading] = useState(false);
 
 	const loginForm = useForm<LoginForm>({
 		resolver: zodResolver(loginSchema),
-		mode: 'onChange',
+		mode: 'onTouched',
 		defaultValues: {
 			email: '',
 			password: '',
@@ -40,13 +44,19 @@ export function LoginFormContainer() {
 			});
 
 			if (!response.ok) {
-				toast.error('Error ao logar');
+				toast.error(
+					response.status === 400
+						? 'E-mail ou senha incorretos.'
+						: 'Não foi possível entrar. Tente novamente.'
+				);
 				return;
 			}
 
 			toast.success('Login realizado com sucesso!');
+			onSuccess();
 		} catch (error) {
 			console.error(error);
+			toast.error('Erro de conexão. Tente novamente.');
 		} finally {
 			setLoading(false);
 		}

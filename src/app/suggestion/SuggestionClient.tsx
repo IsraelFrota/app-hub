@@ -7,6 +7,7 @@ import { MotionConfig } from 'framer-motion';
 import { ChevronLeft, Inbox, SearchX } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { normalizeText } from '@/lib/utils';
 
 import { SuggestionCard } from '@/app/_components/suggestion/SuggestionCard';
 import {
@@ -36,14 +37,6 @@ type SuggestionData = {
 type SuggestionClientProps = {
   initialSuggestions: SuggestionData[];
 };
-
-// Ignora maiúsculas e acentos: "sugestao" encontra "Sugestão".
-function normalize(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-}
 
 export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) {
   const [suggestions, setSuggestions] = useState<SuggestionData[]>(initialSuggestions);
@@ -156,11 +149,11 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
     }
 
     if (search.trim()) {
-      const normalizedSearch = normalize(search.trim());
+      const normalizedSearch = normalizeText(search.trim());
       result = result.filter(
         (s) =>
-          normalize(s.text).includes(normalizedSearch) ||
-          (s.name && normalize(s.name).includes(normalizedSearch))
+          normalizeText(s.text).includes(normalizedSearch) ||
+          (s.name && normalizeText(s.name).includes(normalizedSearch))
       );
     }
 
@@ -213,7 +206,7 @@ export function SuggestionClient({ initialSuggestions }: SuggestionClientProps) 
             </p>
           </header>
 
-          <div className="sticky top-0 z-20 -mx-4 bg-[#f5f5f7]/80 px-4 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8 dark:bg-background/80">
+          <div className="sticky top-0 z-20 -mx-4 material-bar px-4 py-3 sm:-mx-8 sm:px-8">
             <SuggestionFilters
               search={search}
               onSearchChange={setSearch}

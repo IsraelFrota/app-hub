@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     description: "Aplicação para centralizar links internos e externos",
     url: "https://app-hub-puce.vercel.app/",
     siteName: "App Hub",
-    locale: "en-US",
+    locale: "pt_BR",
     type: "website",
     images: [
       {
@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <body
         className="antialiased"
       >

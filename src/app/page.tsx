@@ -4,15 +4,19 @@ import { useState } from 'react';
 
 import {
   LogIn,
-  MessageCircleMore,
+  MessageSquarePlus,
+  Search,
+  SearchX,
+  X,
 } from 'lucide-react';
 
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
 
 import { AppCard } from './_components/card/AppCard';
 import { AppDialog } from './_components/dialog/AppDialog';
 import { LoginFormContainer } from './_components/auth/LoginFormContainer';
 import { SuggestionFormContainer } from './_components/suggestion/SuggestionFormContainer';
+import { normalizeText } from '@/lib/utils';
 import { groupMeta } from '@/lib/group-meta';
 
 import {
@@ -27,7 +31,7 @@ export default function Home() {
   const [isSuggestionDialogOpen, setIsSuggestionDialogOpen] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
 
-  const normalizedSearch = search.toLowerCase();
+  const normalizedSearch = normalizeText(search.trim());
 
   const categoryOrder: Record<AppCategory, number> = {
     utilidades: 1,
@@ -39,7 +43,7 @@ export default function Home() {
 
   const filteredApps = apps
     .filter(app =>
-      app.title.toLowerCase().includes(normalizedSearch)
+      normalizeText(app.title).includes(normalizedSearch)
     )
     .sort((a, b) => {
       const groupDiff = a.group - b.group;
@@ -74,79 +78,126 @@ export default function Home() {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-[#fba91f] to-[#202020] flex items-center justify-center px-4 py-6">
-        
-        <div className="relative w-full max-w-2xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl rounded-lg p-4 sm:p-6 md:p-8">
-
-          <div className="flex items-start justify-between gap-4">
+      <main className="min-h-screen bg-[#f5f5f7] pb-16 dark:bg-background">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <header className="flex items-start justify-between gap-4 pt-8 pb-4 sm:pt-14">
             <div>
-              <h1 className="text-xl sm:text-2xl font-semibold text-white">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                 AppHub
               </h1>
-              <p className="text-gray-200 text-sm mt-1">
-                Aplicativos
+              <p className="mt-2 text-[17px] text-muted-foreground">
+                Os sistemas e planilhas do escritório em um só lugar.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setIsSuggestionDialogOpen(true)}
-                className="p-2 rounded-md hover:bg-white/10 transition"
-                aria-label="Abrir sugestões"
-              >
-                <MessageCircleMore className="text-white w-5 h-5 sm:w-6 sm:h-6" />
-              </button>
-
-              <button
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                variant="ghost"
                 onClick={() => setIsLoginDialogOpen(true)}
-                className="p-2 rounded-md hover:bg-white/10 transition"
-                aria-label="Login"
+                aria-label="Entrar como gestão"
+                className="size-11 rounded-full hover:bg-border/60 sm:w-auto sm:px-4"
               >
-                <LogIn className="text-white w-5 h-5 sm:w-6 sm:h-6" />
-              </button>
+                <LogIn className="size-5" />
+                <span className="hidden sm:inline">Entrar</span>
+              </Button>
+              <Button
+                onClick={() => setIsSuggestionDialogOpen(true)}
+                aria-label="Enviar sugestão"
+                className="size-11 rounded-full sm:w-auto sm:px-5"
+              >
+                <MessageSquarePlus className="size-5" />
+                <span className="hidden sm:inline">Enviar sugestão</span>
+              </Button>
+            </div>
+          </header>
+
+          <div className="material-bar sticky top-0 z-20 -mx-4 px-4 py-3 sm:-mx-8 sm:px-8">
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                placeholder="Buscar"
+                aria-label="Buscar aplicativos"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-11 w-full rounded-full border bg-card px-11 text-base outline-none transition-shadow placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Limpar busca"
+                  onClick={() => setSearch('')}
+                  className="absolute top-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
             </div>
           </div>
 
-          <Separator className="my-5 bg-white/20" />
-
-          <input
-            type="text"
-            placeholder="Buscar"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full p-3 rounded-md bg-white/10 border border-white/20 placeholder-gray-300 text-white focus:outline-none focus:ring-2 focus:ring-white/30 text-sm sm:text-base"
-          />
+          <p role="status" className="sr-only">
+            {normalizedSearch &&
+              (filteredApps.length === 1
+                ? '1 aplicativo encontrado'
+                : `${filteredApps.length} aplicativos encontrados`)}
+          </p>
 
           {filteredApps.length > 0 ? (
-            <div className="mt-6 space-y-6">
+            <div className="mt-5 space-y-10">
               {sortedGroups.map(({ group, groupApps }) => (
-                <section key={group}>
-                  <h2 className="text-white text-xs sm:text-sm font-semibold uppercase tracking-wider mb-3 px-1">
+                <section key={group} aria-labelledby={`group-${group}`}>
+                  <h2
+                    id={`group-${group}`}
+                    className="mb-4 text-xl font-semibold tracking-tight"
+                  >
                     {groupMeta[group]?.label ?? `Grupo ${group}`}
                   </h2>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {groupApps.map((app) => (
-                      <AppCard item={app} key={app.id} />
+                      <li key={app.id}>
+                        <AppCard item={app} />
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </section>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-gray-300 col-span-full text-center mt-6">
-              No applications found.
-            </p>
+            <div className="mt-5 flex flex-col items-center justify-center rounded-3xl border border-border/60 bg-card px-6 py-20 text-center">
+              <SearchX
+                aria-hidden="true"
+                className="mb-4 size-10 text-muted-foreground"
+                strokeWidth={1.5}
+              />
+              <p className="text-lg font-semibold">Nenhum aplicativo encontrado</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Confira a grafia ou tente outro termo.
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => setSearch('')}
+                className="mt-5 h-11 rounded-full px-5"
+              >
+                Limpar busca
+              </Button>
+            </div>
           )}
         </div>
-      </div>
+      </main>
 
       <AppDialog
-        title="Autenticação da Gestão"
+        title="Acesso da gestão"
+        description="Entre para ver também os feedbacks privados."
         open={isLoginDialogOpen}
         onOpenChange={setIsLoginDialogOpen}
       >
-        <LoginFormContainer />
+        <LoginFormContainer onSuccess={() => setIsLoginDialogOpen(false)} />
       </AppDialog>
 
       <SuggestionFormContainer

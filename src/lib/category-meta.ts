@@ -5,23 +5,23 @@ export const categoryMeta: Record<
   { label: string; badgeClass: string }
 > = {
   auditoria: {
-    label: 'Comitê 5s',
-    badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+    label: 'Comitê 5S',
+    badgeClass: 'bg-blue-100 text-blue-800',
   },
   rh: {
     label: 'RH',
-    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    badgeClass: 'bg-emerald-100 text-emerald-800',
   },
   dp: {
     label: 'DP',
-    badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+    badgeClass: 'bg-purple-100 text-purple-800',
   },
   infra: {
     label: 'Infra',
-    badgeClass: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+    badgeClass: 'bg-orange-100 text-orange-800',
   },
   utilidades: {
-    label: 'útil.',
-    badgeClass: 'bg-gray-500/20 text-gray-300 border-gray-500/30',
+    label: 'Utilidades',
+    badgeClass: 'bg-gray-100 text-gray-800',
   },
 };
