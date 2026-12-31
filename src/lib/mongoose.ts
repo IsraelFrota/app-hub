@@ -11,7 +11,7 @@ declare global {
     | undefined;
 }
 
-export type CacheKey = 'CONTA_AZUL' | 'SUGGESTION';
+export type CacheKey = 'SUGGESTION';
 
 if (!global.mongooseConnections) {
   global.mongooseConnections = {};

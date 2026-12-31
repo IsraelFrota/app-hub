@@ -18,7 +18,7 @@ export async function listSuggestions(
 ) {
   const SuggestionModel = await getSuggestionModel();
   const query = options?.publicOnly
-    ? { type: 'suggestion' }
+    ? { type: 'suggestion' as const }
     : {};
   return SuggestionModel.find(query).lean();
 }
